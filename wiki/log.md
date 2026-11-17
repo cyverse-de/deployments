@@ -1,5 +1,29 @@
 # Wiki Update Log
 
+## 2026-11-17
+
+* **New**: [Agent Substrate Local Evaluation](/playbooks/agent-substrate-local.md) — runbook for
+  installing Agent Substrate v1.0.0 on the local k0s cluster with the gVisor and microVM sandbox
+  classes: release images from ghcr.io, a host registry for demo images, in-cluster RustFS for
+  snapshots, the `v1.0.0-k0s-local.patch` manifest changes and why each is needed, and manual
+  microVM asset staging (upstream's installer stages them only to Google Cloud Storage off kind).
+  Records that the kubelet's device-plugin directory ignores k0s's kubelet root directory.
+* **Update**: [Local Single-Node Deployment](/playbooks/local-single-node-deployment.md) — added the
+  firewalld step: `kube-bridge` must be in a trusted zone, or pod-to-pod traffic is rejected with
+  `no route to host` while pod-to-host traffic still works, which makes it look like a
+  NetworkPolicy fault. Also recorded that Agent Substrate v1.0.0 needs Kubernetes 1.36 or later
+  (its `PodCertificateRequest`s are rejected by 1.35), that k0s 1.37 brings containerd 2.x whose
+  drop-ins must use the version 3 config format, and that the bootstrap script can now be re-run
+  after a failed start.
+* **Update**: [Local Single-Node Deployment](/playbooks/local-single-node-deployment.md) — documented
+  `bootstrap-local-k0s.sh --config`, which installs a k0s `ClusterConfig` at k0s's default path
+  `/etc/k0s/k0s.yaml`, and `k0s-local-substrate.yaml`, which enables the pod-certificate feature
+  gates Agent Substrate needs. Records the two failures that shaped it: a service naming a config
+  in `/tmp` that vanished on reboot, and an etcd-backed `--single` cluster that would not start
+  after a DHCP change (`peer not found`), hence the explicit `storage.type: kine`. Also records
+  that applying a config to a running cluster takes two restarts before the kubelet picks up its
+  feature gates.
+
 ## 2026-11-13
 
 * **Update**: [Certificate Management](/playbooks/certificate-management.md) — removed the

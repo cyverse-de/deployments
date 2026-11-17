@@ -17,34 +17,59 @@ set -euo pipefail
 # /var/lib/k0s, so k0s reset leaves it behind.
 openebs_dir=/var/openebs/local
 
+# k0s reads this path when no --config is given, so the installed service needs
+# no flag naming it. A flag naming a file that later disappears (one in /tmp,
+# say) leaves a controller that cannot start.
+k0s_config=/etc/k0s/k0s.yaml
+
 usage() {
     cat <<EOF
-Usage: sudo $(basename "$0") [--reset]
+Usage: sudo $(basename "$0") [--config FILE] [--reset]
 
 Installs a single-node k0s controller, waits for its API server, creates the
 iRODS CSI driver's kubelet directories, and writes an admin kubeconfig to
 ~/.kube/local-admin.conf for the user invoking sudo.
 
-  --reset   Stop and reset any existing k0s installation first. This destroys
-            the cluster, everything running on it, and the hostpath volumes
-            under ${openebs_dir} — including the database, if it runs in the
-            cluster. A reboot afterwards is recommended before reinstalling,
-            to clear netfilter rules the CNI leaves behind.
+  --config FILE  Validate FILE and install it as ${k0s_config} before
+                 installing k0s. Without it the cluster runs on k0s defaults.
+                 For example, k0s-local-substrate.yaml (beside this script)
+                 enables what Agent Substrate needs.
 
-            To keep the cluster and its ~11 GiB image cache, use
-            local-teardown.yml instead.
-  -h        Show this help
+                 To apply a config to a cluster that is already installed,
+                 copy it to ${k0s_config} and restart k0scontroller.
+  --reset        Stop and reset any existing k0s installation first, and
+                 remove ${k0s_config}. This destroys the cluster, everything
+                 running on it, and the hostpath volumes under ${openebs_dir} —
+                 including the database, if it runs in the cluster. A reboot
+                 afterwards is recommended before reinstalling, to clear
+                 netfilter rules the CNI leaves behind.
+
+                 To keep the cluster and its ~11 GiB image cache, use
+                 local-teardown.yml instead.
+  -h             Show this help
 EOF
 }
 
 reset=false
+config_file=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --config)
+            if [[ $# -lt 2 || -z "$2" ]]; then
+                echo "--config needs a file argument." >&2
+                exit 1
+            fi
+            config_file="$2"; shift 2 ;;
         --reset) reset=true; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 1 ;;
     esac
 done
+
+if [[ "${reset}" == true && -n "${config_file}" ]]; then
+    echo "--config and --reset cannot be combined; reboot after the reset, then install with --config." >&2
+    exit 1
+fi
 
 if [[ "$(id -u)" -ne 0 ]]; then
     echo "This script needs root; re-run it with sudo." >&2
@@ -75,6 +100,13 @@ if [[ "${reset}" == true ]]; then
         du -sh "${openebs_dir}" 2>/dev/null || true
         rm -rf "${openebs_dir:?}"/*
     fi
+
+    # Otherwise the next install would silently pick it up from k0s's default
+    # path, even when run without --config.
+    if [[ -f "${k0s_config}" ]]; then
+        echo "== removing ${k0s_config}"
+        rm -f "${k0s_config}"
+    fi
     echo
     echo "Reset done. Reboot before reinstalling: k0s reset removes its own"
     echo "directories and interfaces but leaves netfilter rules behind, and a"
@@ -83,14 +115,38 @@ if [[ "${reset}" == true ]]; then
     exit 0
 fi
 
-# --single gives a combined controller/worker with no taint, which is what a
-# one-machine deployment wants. --enable-worker would add a master NoSchedule
-# taint instead, and nothing would schedule until node-prep stripped it.
-echo "== installing the k0s controller"
-k0s install controller --single
+# Re-running after a failed install finishes the remaining steps rather than
+# reinstalling; the config is left alone, since replacing it under a running
+# cluster is a restart, not an install.
+if [[ -f /etc/systemd/system/k0scontroller.service ]]; then
+    echo "== k0s is already installed; skipping the install and finishing the remaining steps"
+    if [[ -n "${config_file}" ]]; then
+        echo "== note: --config ignored; ${k0s_config} is left as it is"
+    fi
+else
+    if [[ -n "${config_file}" ]]; then
+        echo "== validating and installing ${config_file} as ${k0s_config}"
+        k0s config validate --config "${config_file}"
+        install -D -m 0644 "${config_file}" "${k0s_config}"
+    elif [[ -f "${k0s_config}" ]]; then
+        echo "== note: ${k0s_config} exists and k0s will use it"
+    fi
 
-echo "== starting k0s"
-k0s start
+    # --single gives a combined controller/worker with no taint, which is what
+    # a one-machine deployment wants. --enable-worker would add a master
+    # NoSchedule taint instead, and nothing would schedule until node-prep
+    # stripped it.
+    echo "== installing the k0s controller"
+    k0s install controller --single
+fi
+
+# "activating" covers a controller auto-restarting after a failed start, which
+# k0s start would refuse as already running.
+service_state="$(systemctl is-active k0scontroller || true)"
+if [[ "${service_state}" != active && "${service_state}" != activating ]]; then
+    echo "== starting k0s"
+    k0s start
+fi
 
 echo "== waiting for the API server"
 for _ in $(seq 1 120); do

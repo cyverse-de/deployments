@@ -4,7 +4,7 @@ title: Local Single-Node Deployment
 description: How to stand up a full DE from scratch on a freshly installed single-node k0s cluster with local.yml, using an in-cluster PostgreSQL and RabbitMQ, sslip.io hostnames on a pinned Traefik ClusterIP, a locally trusted CA, and a reused QA iRODS zone.
 resource: /ansible/local.yml
 tags: [local, development, k0s, single-node, ansible, sslip.io, dns, cloudnativepg]
-timestamp: 2026-09-10T00:00:00Z
+timestamp: 2026-11-17T00:00:00Z
 ---
 
 `local.yml` stands up a complete Discovery Environment — every service,
@@ -76,7 +76,8 @@ sudo ansible/scripts/bootstrap-local-k0s.sh
 That installs a single-node k0s controller, waits for its API server, creates
 the iRODS CSI driver's kubelet directories (otherwise made by a play needing
 root on each worker), and writes `~/.kube/local-admin.conf` owned by the
-invoking user. Pass `--reset` to tear an existing cluster down first.
+invoking user. Pass `--reset` to tear an existing cluster down first. Re-running
+it after a failed start skips the install and finishes the remaining steps.
 
 Two details it handles that are easy to get wrong by hand. It uses `--single`,
 giving a combined controller/worker with no taint — `--enable-worker` would add
@@ -90,6 +91,57 @@ The script prints the pod and service CIDRs at the end. The inventory's
 `k8s_pods_cidr` and `k8s_services_cidr` must match them: those values become
 local-exim's relay allowlist, and a mismatch silently rejects outbound mail
 from every DE pod.
+
+Without options the cluster runs on k0s defaults. `--config FILE` validates a
+k0s `ClusterConfig` and installs it as `/etc/k0s/k0s.yaml` before the install;
+`ansible/scripts/k0s-local-substrate.yaml` is the one in use, enabling the
+pod-certificate feature gates and `certificates.k8s.io/v1beta1` that Agent
+Substrate needs. The file goes to that path because k0s reads it when no
+`--config` flag is given, so the installed service names no file. A service
+that names one fails outright once the file is gone — a config kept in `/tmp`
+disappears on reboot. `--reset` removes `/etc/k0s/k0s.yaml` too, so a later
+plain install cannot inherit it silently.
+
+Agent Substrate v1.0.0 also needs Kubernetes 1.36 or later; it supports only
+the two newest minors. Installing it is covered in
+[Agent Substrate Local Evaluation](/playbooks/agent-substrate-local.md). On 1.35 the control plane installs, but its clients
+build `PodCertificateRequest`s in the newer shape, which a 1.35 API server
+rejects with `spec.pkixPublicKey: Invalid value: null`. The evaluation cluster
+runs k0s `v1.37.2+k0s.1`, which also brings containerd 2.x. Its config drop-ins
+in `/etc/k0s/containerd.d/` must use containerd's version 3 format; k0s's
+pre-flight check rejects a version 2 file and the controller never starts.
+
+A config must leave a `--single` cluster on kine (`storage.type: kine`) and pin
+no addresses. Under etcd the member's peer address is fixed at install time,
+and when the DHCP lease changes the controller stops starting with
+`peer not found: https://<new address>:2380`. Nothing short of rewriting the
+etcd membership recovers it.
+
+To apply a config to a cluster that is already running, copy it to
+`/etc/k0s/k0s.yaml` and restart `k0scontroller` **twice**. The first restart
+updates the control plane and the `worker-config-*` ConfigMap, but the kubelet
+starts before that ConfigMap is rewritten and keeps its old settings. A kubelet
+feature gate that did not take shows up as a pod stuck in `ContainerCreating`
+with `ClusterTrustBundle projection is not supported in static kubelet mode`.
+`sudo grep -A4 featureGates /run/k0s/kubelet/config.yaml` shows what the kubelet
+actually got. The kubelet's `configz` endpoint omits feature gates, so it cannot
+answer this. A fresh install with `--config` does not need the second restart.
+
+**On a host running firewalld, trust the CNI bridge:**
+
+```bash
+sudo firewall-cmd --permanent --zone=trusted --add-interface=kube-bridge
+sudo firewall-cmd --reload
+```
+
+`kube-bridge` belongs to no zone otherwise, and firewalld rejects the traffic it
+forwards between pods. Pod-to-host traffic still works, so the cluster looks
+healthy until two pods first talk to each other. The failure then reads as
+`no route to host` and looks like a NetworkPolicy problem, but it happens in
+namespaces with no policies at all. The zone is keyed to the interface name, so
+it survives cluster rebuilds. `trusted` also lets pods reach every port on the
+host; a dedicated zone could narrow that, at the cost of listing the API server,
+kubelet, and any host services pods use.
 
 **2. Nothing, under the default `local_db_provider: cnpg`** — the database runs
 in the cluster and needs no host preparation at all. Only the `host` provider
@@ -702,6 +754,7 @@ proceed without it.
 * `ansible/import_apps.yml`
 * `ansible/roles/de_apps/`
 * `ansible/scripts/bootstrap-local-k0s.sh`
+* `ansible/scripts/k0s-local-substrate.yaml`
 * `ansible/scripts/generate-local-ca.sh`
 * `ansible/scripts/generate-secrets.sh`
 * [mkcert](https://github.com/FiloSottile/mkcert)
