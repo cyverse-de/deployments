@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/app-exposer","tag":"harbor.cyverse.org/de/app-exposer:v2026.12.01-rc01@sha256:e3c34d3abd18bbc1046e4bee917bffdbe17ff2a5c2bf6ad2c7cc2588f9afb07d"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/app-exposer","tag":"harbor.cyverse.org/de/app-exposer:v2026.12.01@sha256:146177103d3576bd2b459d67c02d90f30f262c3893c3e7636db4435226d192b1"}]}
