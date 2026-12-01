@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/portal-conductor","tag":"harbor.cyverse.org/de/portal-conductor:v2026.12.01-rc03@sha256:170b190cb1cd0c1d76a6f06454c9b72f907741065f295bc43833b7c3276b96ac"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/portal-conductor","tag":"harbor.cyverse.org/de/portal-conductor:v2026.12.01@sha256:a42cf4758514fd0a9301eb3206add2a9dc63975f27c99a9e827ab06c880fe566"}]}
