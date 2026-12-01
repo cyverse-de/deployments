@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/apps","tag":"harbor.cyverse.org/de/apps:v2026.12.01-rc02@sha256:f574dfe03933223cbc9c99631025dae579619f5211ec175d701bf103a624c4f0"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/apps","tag":"harbor.cyverse.org/de/apps:v2026.12.01@sha256:9c46746023e5a3c2d54bceb54c3873f351f4ec092f84f51999c44f11f43b1294"}]}
