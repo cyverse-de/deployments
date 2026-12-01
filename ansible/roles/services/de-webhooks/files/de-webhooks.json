@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/de-webhooks","tag":"harbor.cyverse.org/de/de-webhooks:v2026.12.01-rc01@sha256:181cd8317095f1ef0388fe7bcacd27de64733dc1f377af2bd775aa284954e152"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/de-webhooks","tag":"harbor.cyverse.org/de/de-webhooks:v2026.12.01@sha256:c29b9329fe55baadd40eb239301dbbe9e6a4ed14bd23235fd75440c4cf6de006"}]}
