@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/job-status","tag":"harbor.cyverse.org/de/job-status:v2026.12.01-rc01@sha256:834c1ad1d8675045e821d8ec6089149498d8158b9aadceaf3db461e75e07506b"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/job-status","tag":"harbor.cyverse.org/de/job-status:v2026.12.01@sha256:d052d8b14b35d6609a0d45dec24524507e41dce6fc6ac81345f045cddaac441f"}]}
