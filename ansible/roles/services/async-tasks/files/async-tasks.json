@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/async-tasks","tag":"harbor.cyverse.org/de/async-tasks:v2026.12.01-rc02@sha256:3ae6c62097e341ff67cbcc1112e52d3de608d056585d00c01359de7aec498b8c"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/async-tasks","tag":"harbor.cyverse.org/de/async-tasks:v2026.12.01@sha256:d31bd82a0e8942a5aba449845727c24ef23ae7ac409dcaa64db16f7360446e65"}]}
