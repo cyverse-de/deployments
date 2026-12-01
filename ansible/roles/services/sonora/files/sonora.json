@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/sonora","tag":"harbor.cyverse.org/de/sonora:v2026.12.01-rc02@sha256:8c350986adc5e7bbd5b9d324b57aa5e38052b3ad0ad6fc1c809e19076b83b34c"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/sonora","tag":"harbor.cyverse.org/de/sonora:v2026.12.01@sha256:079c5e72b08c7d85028582c61f86b02e387b48bde2991eea7dc6df3fedc526a1"}]}
