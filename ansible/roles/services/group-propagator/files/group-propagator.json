@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/group-propagator","tag":"harbor.cyverse.org/de/group-propagator:v2026.12.01-rc01@sha256:e06d9fbf77ad4f6f30a334cf3cc79660042bef3e12775a6432366911ccc020bb"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/group-propagator","tag":"harbor.cyverse.org/de/group-propagator:v2026.12.01@sha256:5ad07199c083d09db4e46d0602f73d9c24d0b14e54e829add7e0bffcff276567"}]}
