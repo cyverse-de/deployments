@@ -52,6 +52,10 @@ the whole node stops admitting and terminating pods. The patched build falls bac
 non-topology-aware choice when the search would be too large. The chart uses the same image for
 GPU Feature Discovery and the MPS daemon.
 
+In prod, the A16 nodes got the patched plugin before this role change through a temporary
+DaemonSet outside Helm. `notes/nvidia-device-plugin-test-daemonset.md` describes that setup and
+how to hand the nodes back to Helm with `scripts/restore-nvidia-device-plugin-daemonset.sh`.
+
 The device plugin's `nvidia.com/gpu` resources and GFD labels are what let VICE and batch
 analyses request GPUs; the vice-operator deployment consumes `vice_operator_gpu_*` variables
 (vendor, models, model-affinity key) to steer GPU analyses. See
@@ -73,3 +77,5 @@ any current playbook.
 [8] `ansible/roles/services/vice-operator/templates/vice_operator.yml.j2` — GPU model/vendor flags consumed by vice-operator.
 [9] `ansible/roles/kubernetes_node_feature_discovery/defaults/main.yml` — patched device-plugin image defaults.
 [10] https://github.com/cyverse-de/k8s-device-plugin/tree/bounded-preferred-allocation — patched device plugin source.
+[11] `notes/nvidia-device-plugin-test-daemonset.md` — temporary prod DaemonSet and how to retire it.
+[12] `scripts/restore-nvidia-device-plugin-daemonset.sh` — removes the temporary DaemonSet and restores the Helm one.

@@ -6,6 +6,7 @@
   patched image from the `cyverse-de/k8s-device-plugin` fork, set through new
   `nvidia_device_plugin_image_repository` / `nvidia_device_plugin_image_tag` role defaults.
   Upstream v0.17.1 hangs the kubelet on 24-GPU nodes when a pod requests more than one GPU.
+  The page also points to the note and script for retiring the temporary prod DaemonSet.
 
 ## 2026-11-13
 
