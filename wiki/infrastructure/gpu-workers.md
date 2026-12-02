@@ -44,7 +44,7 @@ taints themselves are set in the k0sctl spec (see `ansible/example/k0sctl.yaml`)
 
 The device plugin does not run NVIDIA's stock image. The role overrides the chart's `image`
 with `nvidia_device_plugin_image_repository` / `nvidia_device_plugin_image_tag` (defaults
-`harbor.cyverse.org/de/k8s-device-plugin`, `v0.17.1-bounded-alloc.1`), a build of the
+`harbor.cyverse.org/de/k8s-device-plugin`, `v0.17.1-bounded-alloc.2`), a build of the
 `bounded-preferred-allocation` branch of the `cyverse-de/k8s-device-plugin` fork. Upstream
 v0.17.1 scores every partition of the free GPUs when choosing devices for a multi-GPU request;
 on a 24-GPU node that search never finishes, and because the kubelet waits on it with no timeout,

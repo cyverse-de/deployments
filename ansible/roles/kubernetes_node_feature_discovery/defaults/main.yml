@@ -2,4 +2,4 @@
 # Patched build from github.com/cyverse-de/k8s-device-plugin (branch bounded-preferred-allocation).
 # Upstream v0.17.1 freezes the kubelet on 24-GPU nodes when a pod requests more than one GPU.
 nvidia_device_plugin_image_repository: harbor.cyverse.org/de/k8s-device-plugin
-nvidia_device_plugin_image_tag: v0.17.1-bounded-alloc.1
+nvidia_device_plugin_image_tag: v0.17.1-bounded-alloc.2
