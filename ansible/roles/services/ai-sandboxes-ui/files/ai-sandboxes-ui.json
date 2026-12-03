@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/ai-sandboxes-ui","tag":"harbor.cyverse.org/de/ai-sandboxes-ui:v2026.12.01@sha256:5269850e59e5525d74774b19971d33ef847e72f3465eb5e2714e8cbebd4f78fd"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/ai-sandboxes-ui","tag":"harbor.cyverse.org/de/ai-sandboxes-ui:v2027.01.05-rc01@sha256:96536a937588ef80083bd58610584dff5df3f2c6c0671528dd3961cba43a1f4a"}]}
