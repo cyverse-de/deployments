@@ -86,6 +86,6 @@ See [Building and Deploying Services](/playbooks/build-and-deploy.md).
 
 [1] `ansible/roles/services/ai-sandboxes-ui/tasks/main.yml` — creates the config secret and deploys via skaffold.
 [2] `ansible/roles/services/ai-sandboxes-ui/templates/k8s/ai-sandboxes-ui.yml.j2` — Deployment/Service manifest, port 3000, env-var config, probes.
-[3] `ansible/roles/services/ai-sandboxes-ui/defaults/main.yml` — `ai_sandboxes_ui_enabled`, `ai_sandboxes_ui_replicas`, `ai_sandboxes_ui_pod_anti_affinity` defaults.
-[4] `ansible/roles/common/defaults/main.yml` — `ai2s_*` variable defaults.
+[3] `ansible/roles/services/ai-sandboxes-ui/defaults/main.yml` — `ai_sandboxes_ui_replicas`, `ai_sandboxes_ui_pod_anti_affinity` defaults.
+[4] `ansible/roles/common/defaults/main.yml` — `ai_sandboxes_ui_enabled` and the `ai2s_*` variable defaults.
 [5] `ansible/roles/kubernetes_ingress/tasks/gateway_api.yml` — Gateway, TLS certificate, and HTTPRoute for the AI Discovery Lab.

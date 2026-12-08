@@ -331,6 +331,8 @@ vice_tls_cert_pem: ""
 vice_tls_cert_key_pem: ""
 
 # --- AI Discovery Lab (ai-sandboxes-ui) ---
+# The AI Discovery Lab UI is optional; its ingress is gated on this too.
+ai_sandboxes_ui_enabled: false
 ai2s_hostname: replace_me
 ai2s_base_uri: "https://{{ ai2s_hostname }}"
 ai2s_terrain_base_url: "{{ baseurls_terrain }}"
