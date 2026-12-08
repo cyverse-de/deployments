@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/substrate-operator","tag":"harbor.cyverse.org/de/substrate-operator:main"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/substrate-operator","tag":"localhost:5001/de/substrate-operator:substrate@sha256:608478d9ece6726b2d84a49fa7012dbb272eb3705ee310c65148edafcbc17a75"}]}
