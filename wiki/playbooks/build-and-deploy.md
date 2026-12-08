@@ -19,7 +19,10 @@ Each service role carries a build descriptor at
 `roles/services/<service>/files/<service>.json` recording the exact image that
 was built: the `tag` field is `<imageName>:<git-ref>@sha256:<digest>`, pinning
 both the ref and the immutable digest. Builds rewrite this file; deploys read
-it. A **release** is the set of git refs recorded across every service's
+it. A build pushed to another `image_registry` keeps `imageName` on
+`harbor.cyverse.org`, the name in the role's `skaffold.yaml`, because skaffold
+matches the descriptor to the artifact by that name; the `tag` names the
+registry the image was actually pushed to. A **release** is the set of git refs recorded across every service's
 descriptor.
 
 Commands below run from `ansible/` and need an Ansible control environment; see

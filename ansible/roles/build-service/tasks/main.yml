@@ -160,6 +160,20 @@
             cmd: >-
               skaffold build
               {{ '--cache-artifacts=false ' if force_rebuild | bool else '' }}--tag {{ git_ref }}{{ ' --push --file-output ' ~ build_json_path if push_images | bool else ' --push=false' }}
+
+        # Deploys match the descriptor to the role's skaffold.yaml by image
+        # name, and that always names harbor.cyverse.org. Restore it so an
+        # image pushed elsewhere still deploys; the tag keeps the real
+        # registry and digest.
+        - name: name the image as the role's skaffold config does
+          delegate_to: localhost
+          when:
+            - push_images | bool
+            - image_registry != 'harbor.cyverse.org'
+          ansible.builtin.replace:
+            path: "{{ build_json_path }}"
+            regexp: '"imageName":"{{ image_registry | regex_escape }}/'
+            replace: '"imageName":"harbor.cyverse.org/'
       always:
         - name: remove the build worktree
           delegate_to: localhost

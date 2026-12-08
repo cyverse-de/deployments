@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+* **Update**: [Build and Deploy](/playbooks/build-and-deploy.md) — a build pushed to a registry
+  other than Harbor now keeps the descriptor's `imageName` on `harbor.cyverse.org`. The deploy
+  failed with "no tag provided for image" otherwise, since skaffold matches the descriptor to the
+  role's `skaffold.yaml` artifact by that name.
 * **New**: [substrate-operator](/services/substrate-operator.md) — the role that deploys
   substrate-operator, which runs interactive analyses as Agent Substrate actors so they can be
   suspended and resumed. Built from the app-exposer repo with its own Dockerfile path, deployed
