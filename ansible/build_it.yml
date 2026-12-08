@@ -230,3 +230,9 @@
         apply:
           tags: vice-operator
       tags: vice-operator
+    - ansible.builtin.include_role:
+        name: services/substrate-operator
+        tasks_from: build
+        apply:
+          tags: substrate-operator
+      tags: substrate-operator

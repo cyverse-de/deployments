@@ -1,5 +1,14 @@
 # Wiki Update Log
 
+## 2026-12-08
+
+* **New**: [substrate-operator](/services/substrate-operator.md) — the role that deploys
+  substrate-operator, which runs interactive analyses as Agent Substrate actors so they can be
+  suspended and resumed. Built from the app-exposer repo with its own Dockerfile path, deployed
+  only on request since it needs Substrate in the cluster, and registered with app-exposer through
+  vice-operator's registration tasks. `buildx-build.sh` now takes an optional Dockerfile path for
+  images whose Dockerfile isn't at the root of the build context.
+
 ## 2026-11-17
 
 * **New**: [Agent Substrate Local Evaluation](/playbooks/agent-substrate-local.md) — runbook for

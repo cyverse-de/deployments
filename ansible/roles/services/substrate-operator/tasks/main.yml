@@ -1,0 +1,148 @@
+---
+- name: Install the substrate-operator
+  delegate_to: localhost
+  environment:
+    KUBECONFIG: "{{ kubeconfig }}"
+  block:
+    - name: Read the build JSON file
+      ansible.builtin.set_fact:
+        build_json: "{{ lookup('file', 'substrate-operator.json') | from_json }}"
+
+    # Substrate's API server only admits pods from namespaces carrying this
+    # label.
+    - name: Set up the namespace
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ substrate_operator_ns }}"
+            labels:
+              ate.dev/api-access: "true"
+
+    - name: Create the private CA bundle for the substrate-operator
+      when: substrate_operator_ca_bundle_configmap | default('', true) | length > 0
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: "{{ substrate_operator_ca_bundle_configmap }}"
+            namespace: "{{ substrate_operator_ns }}"
+          data: "{{ {de_ca_bundle_key: lookup('file', substrate_operator_ca_bundle_file)} }}"
+
+    - name: Set up the substrate-operator service account
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ServiceAccount
+          metadata:
+            name: substrate-operator
+            namespace: "{{ substrate_operator_ns }}"
+
+    # The analysis records are ConfigMaps, and the replicas elect a leader
+    # through a Lease.
+    - name: Set up the substrate-operator role
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata:
+            name: substrate-operator
+            namespace: "{{ substrate_operator_ns }}"
+          rules:
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+            - apiGroups: ["coordination.k8s.io"]
+              resources: ["leases"]
+              verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+
+    - name: Bind the substrate-operator role
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: substrate-operator
+            namespace: "{{ substrate_operator_ns }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: substrate-operator
+          subjects:
+            - kind: ServiceAccount
+              name: substrate-operator
+              namespace: "{{ substrate_operator_ns }}"
+
+    # Analysis CPU use comes from the atelets' metrics, and analysis logs from
+    # the worker pools' pods.
+    - name: Let the substrate-operator read pods in Substrate's namespaces
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata:
+            name: "substrate-operator-{{ substrate_operator_ns }}"
+            namespace: "{{ item }}"
+          rules:
+            - apiGroups: [""]
+              resources: ["pods", "pods/log"]
+              verbs: ["get", "list"]
+      loop: "{{ ['ate-system'] + substrate_operator_worker_namespaces }}"
+
+    - name: Bind the substrate-operator's roles in Substrate's namespaces
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: "substrate-operator-{{ substrate_operator_ns }}"
+            namespace: "{{ item }}"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: "substrate-operator-{{ substrate_operator_ns }}"
+          subjects:
+            - kind: ServiceAccount
+              name: substrate-operator
+              namespace: "{{ substrate_operator_ns }}"
+      loop: "{{ ['ate-system'] + substrate_operator_worker_namespaces }}"
+
+    - name: Create the TLS certificate for analysis subdomains
+      ansible.builtin.include_role:
+        name: tls_certificate
+      vars:
+        tls_certificate_name: "{{ substrate_operator_tls_cert_name }}"
+        tls_certificate_provider: "{{ vice_tls_provider }}"
+        tls_certificate_namespace: "{{ substrate_operator_ns }}"
+        tls_certificate_hostnames:
+          - "*.{{ substrate_operator_base_domain }}"
+        tls_certificate_duration: "{{ vice_tls_cert_duration }}"
+        tls_certificate_renew_before: "{{ vice_tls_cert_renew_before }}"
+        tls_certificate_issuer_name: "{{ vice_tls_issuer_name }}"
+        tls_certificate_ca_name: "{{ vice_tls_ca_name }}"
+        tls_certificate_ca_duration: "{{ vice_tls_ca_duration }}"
+        tls_certificate_ca_renew_before: "{{ vice_tls_ca_renew_before }}"
+        tls_certificate_selfsigned_common_name: "*.{{ substrate_operator_ns }}.svc.cluster.local"
+        tls_certificate_pem: ""
+        tls_certificate_key_pem: ""
+
+    - name: Deploy the substrate-operator
+      kubernetes.core.k8s:
+        state: present
+        template: substrate_operator.yml.j2
+
+# app-exposer schedules onto the operators in its database and doesn't
+# discover them; see vice-operator's register.yml.
+- name: Register the substrate-operator with app-exposer
+  ansible.builtin.include_tasks: ../../vice-operator/tasks/register.yml
+  vars:
+    vice_operators_values: ["{{ substrate_operator_registration }}"]

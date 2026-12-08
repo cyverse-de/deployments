@@ -1,0 +1,157 @@
+{% set want_ca = substrate_operator_ca_bundle_configmap | default('', true) | length > 0 %}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: substrate-operator-secret
+  namespace: {{ substrate_operator_ns }}
+data:
+  EDGE_CLIENT_SECRET: "{{ substrate_operator_edge_client_secret | b64encode }}"
+  EDGE_STATE_SECRET: "{{ substrate_operator_edge_state_secret | b64encode }}"
+  EDGE_COOKIE_SECRET: "{{ substrate_operator_edge_cookie_secret | b64encode }}"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: substrate-operator
+  namespace: {{ substrate_operator_ns }}
+spec:
+  replicas: {{ substrate_operator_replicas }}
+  selector:
+    matchLabels:
+      app: substrate-operator
+  template:
+    metadata:
+      labels:
+        app: substrate-operator
+    spec:
+      serviceAccountName: substrate-operator
+      containers:
+        - name: substrate-operator
+          image: "{{ build_json.builds[0].tag }}"
+          imagePullPolicy: Always
+          envFrom:
+            - secretRef:
+                name: substrate-operator-secret
+{% if want_ca %}
+          env:
+            # Keycloak's certificate comes from a private CA here.
+            - name: SSL_CERT_FILE
+              value: {{ de_ca_bundle_mount_path }}/{{ de_ca_bundle_key }}
+{% endif %}
+          args:
+            - "--namespace={{ substrate_operator_ns }}"
+            - "--cluster-name={{ substrate_operator_cluster_name }}"
+            - "--worker-selector={{ substrate_operator_worker_selector }}"
+            - "--frontend-base-url=https://{{ substrate_operator_base_domain }}"
+            - "--default-idle-timeout={{ substrate_operator_default_idle_timeout }}"
+            - "--status-listener-url=https://{{ de_hostname }}/job"
+            - "--api-auth-issuer-url={{ vice_operator_api_auth_issuer_url }}"
+            - "--api-auth-client-id={{ vice_api_keycloak_client_id }}"
+            - "--admin-entitlements={{ substrate_operator_admin_entitlements }}"
+            - "--edge-client-id={{ substrate_operator_edge_client_id }}"
+            - "--edge-callback-url=https://login.{{ substrate_operator_base_domain }}/auth/callback"
+            - "--edge-admin-entitlements={{ substrate_operator_admin_entitlements }}"
+          ports:
+            - name: api
+              containerPort: 60001
+            - name: edge
+              containerPort: 60002
+          volumeMounts:
+            - name: ateapi-token
+              mountPath: /run/ateapi-token
+              readOnly: true
+            - name: ateapi-ca
+              mountPath: /run/ateapi-ca
+              readOnly: true
+            - name: podidentity
+              mountPath: /run/podidentity
+              readOnly: true
+{% if want_ca %}
+            - name: local-ca
+              mountPath: {{ de_ca_bundle_mount_path }}
+              readOnly: true
+{% endif %}
+      # Substrate authenticates the operator by its ServiceAccount token and
+      # pod identity certificate, and serves under its own trust bundle.
+      volumes:
+        - name: ateapi-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: api.ate-system.svc
+                  expirationSeconds: 3600
+                  path: token
+        - name: ateapi-ca
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+        - name: podidentity
+          projected:
+            sources:
+              - podCertificate:
+                  signerName: podidentity.podcert.ate.dev/identity
+                  keyType: ECDSAP256
+                  credentialBundlePath: credential-bundle.pem
+{% if want_ca %}
+        - name: local-ca
+          configMap:
+            name: {{ substrate_operator_ca_bundle_configmap }}
+{% endif %}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: substrate-operator
+  namespace: {{ substrate_operator_ns }}
+spec:
+  selector:
+    app: substrate-operator
+  ports:
+    - name: api
+      port: 80
+      targetPort: api
+    - name: edge
+      port: 8080
+      targetPort: edge
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: substrate-operator
+  namespace: {{ substrate_operator_ns }}
+spec:
+  gatewayClassName: {{ gateway_class_name }}
+  listeners:
+    - name: agents-https
+      hostname: "*.{{ substrate_operator_base_domain }}"
+      port: 8443
+      protocol: HTTPS
+      allowedRoutes:
+        namespaces:
+          from: Same
+      tls:
+        certificateRefs:
+          - kind: Secret
+            group: ""
+            name: {{ substrate_operator_tls_cert_name }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: substrate-operator-edge
+  namespace: {{ substrate_operator_ns }}
+spec:
+  parentRefs:
+    - name: substrate-operator
+  hostnames:
+    - "*.{{ substrate_operator_base_domain }}"
+  rules:
+    - backendRefs:
+        - name: substrate-operator
+          port: 8080

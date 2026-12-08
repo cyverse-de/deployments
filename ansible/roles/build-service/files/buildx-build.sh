@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Custom skaffold builder. skaffold runs this with IMAGE, PUSH_IMAGE,
-# BUILD_CONTEXT and PLATFORMS set in the environment.
+# BUILD_CONTEXT and PLATFORMS set in the environment. The optional argument is
+# the Dockerfile's path within the build context, for images whose Dockerfile
+# isn't at the root.
 #
 # It builds with `docker buildx` so it can read and write a mode=max registry
 # layer cache (the `<image>:cache` tag). mode=max caches every build stage,
@@ -19,7 +21,7 @@ args=(
   buildx build
   --tag "$IMAGE"
   --platform "${PLATFORMS:-linux/amd64}"
-  --file "${BUILD_CONTEXT}/Dockerfile"
+  --file "${BUILD_CONTEXT}/${1:-Dockerfile}"
   --cache-from "type=registry,ref=${cache_ref}"
   # A provenance attestation turns the pushed artifact into an OCI image index
   # even for a single-platform build; keep it a plain image manifest so the

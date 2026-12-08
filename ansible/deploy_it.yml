@@ -73,6 +73,9 @@
       tags: formation
     - role: services/vice-operator
       tags: vice-operator
+    # Only on request: it needs Agent Substrate installed in the cluster.
+    - role: services/substrate-operator
+      tags: [substrate-operator, never]
 
   # Runs whatever the roles above left behind, including after a failure, so a
   # broken service is reported alongside the state of everything else rather

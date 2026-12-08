@@ -1,0 +1,43 @@
+---
+# substrate-operator runs DE interactive analyses as Agent Substrate actors. It
+# needs Substrate installed in the cluster; see the wiki's substrate-operator
+# page for what that involves.
+
+# The operator's namespace, which holds its analysis records. atenet-router
+# only accepts connections from ServiceAccounts on its allowlist, so this has
+# to match the namespace named there.
+substrate_operator_ns: substrate-operator
+substrate_operator_replicas: 1
+substrate_operator_cluster_name: "{{ ns }}"
+
+# Analyses are served at <subdomain>.<base domain>; the edge proxy also relays
+# Keycloak logins from login.<base domain>.
+substrate_operator_base_domain: "agents.{{ vice_base_domain }}"
+
+# Comma-separated key=value labels selecting the Substrate worker pools
+# analyses run on, and the namespaces those pools' workers run in, which the
+# operator reads analysis logs from.
+substrate_operator_worker_selector: workload=vice
+substrate_operator_worker_namespaces: []
+
+# How long an analysis may go without user traffic before it's suspended.
+substrate_operator_default_idle_timeout: 10m
+
+# Edge logins use the VICE Keycloak client, whose redirect URIs already allow
+# any HTTPS host. The state and cookie keys must be the same on every replica.
+substrate_operator_edge_client_id: "{{ keycloak_vice_client_id }}"
+substrate_operator_edge_client_secret: "{{ keycloak_vice_client_secret }}"
+substrate_operator_edge_state_secret: replace_me
+substrate_operator_edge_cookie_secret: replace_me
+substrate_operator_admin_entitlements: "{{ vice_operator_admin_entitlements }}"
+
+substrate_operator_ca_bundle_configmap: "{{ de_ca_bundle_configmap }}"
+substrate_operator_ca_bundle_file: "{{ de_ca_bundle_file }}"
+
+substrate_operator_tls_cert_name: substrate-operator-tls
+
+# How app-exposer finds this operator; registered through its admin API.
+substrate_operator_registration:
+  name: "{{ substrate_operator_cluster_name }}-substrate"
+  url: "http://substrate-operator.{{ substrate_operator_ns }}"
+  base_url: "https://{{ substrate_operator_base_domain }}"

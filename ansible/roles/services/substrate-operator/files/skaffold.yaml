@@ -1,0 +1,16 @@
+apiVersion: skaffold/v3
+kind: Config
+metadata:
+  name: substrate-operator
+build:
+  artifacts:
+    - image: harbor.cyverse.org/de/substrate-operator
+      custom:
+        buildCommand: ./buildx-build.sh substrate-operator/Dockerfile
+        dependencies:
+          paths: ["**"]
+  platforms:
+    - "linux/amd64"
+  tagPolicy:
+    gitCommit: {}
+  local: {}

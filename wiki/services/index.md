@@ -31,6 +31,7 @@
 * [search](/services/search.md) - Search API that queries the data-store Elasticsearch/OpenSearch index and consults data-info for path information.
 * [sonora](/services/sonora.md) - The Discovery Environment web user interface, a Node.js app that fronts terrain and Keycloak.
 * [subscriptions](/services/subscriptions.md) - Subscription service that answers subscription requests over HTTP and serves the merged QMS /v1 API, backed by the QMS database.
+* [substrate-operator](/services/substrate-operator.md) - Operator that runs interactive analyses as Agent Substrate actors, so they can be suspended and resumed; built from the app-exposer repo and deployed only on request.
 * [terrain](/services/terrain.md) - The DE's public API gateway, routing UI requests to the backend services and talking to iRODS and Keycloak directly.
 * [user-info](/services/user-info.md) - HTTP service backing user preferences, sessions, and saved searches, stored in the DE database.
 * [vice-default-backend](/services/vice-default-backend.md) - Fallback backend for VICE wildcard traffic that serves a loading page or 302-redirects unrecognized subdomains to the owning cluster.
