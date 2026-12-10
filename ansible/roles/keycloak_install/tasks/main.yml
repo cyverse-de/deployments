@@ -83,6 +83,7 @@
                 containers:
                   - name: keycloak
                     image: "harbor.cyverse.org/de/keycloak:{{ keycloak_version }}"
+                    imagePullPolicy: Always
                     args:
                       - "start"
                       - "--optimized"

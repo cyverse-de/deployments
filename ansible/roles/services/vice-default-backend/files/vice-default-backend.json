@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/vice-default-backend","tag":"harbor.cyverse.org/de/vice-default-backend:v2026.06.02@sha256:7f32b611a9827f66644887fc55a2bcfc686ac5870d41a01602a9467fc89d2956"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/vice-default-backend","tag":"harbor.cyverse.org/de/vice-default-backend:v2026.12.01@sha256:fe8081147bb2612047914bcc1d8cef9533046ac045489467b905c9036a11b158"}]}

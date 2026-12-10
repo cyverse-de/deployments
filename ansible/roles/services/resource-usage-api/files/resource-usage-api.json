@@ -1,1 +1,1 @@
-{"builds":[{"imageName":"harbor.cyverse.org/de/resource-usage-api","tag":"harbor.cyverse.org/de/resource-usage-api:v2026.11.03@sha256:b89e10cb0d88a1d915bbb069fcdb423082bd161aa0b185f69b356a2a9b01ff68"}]}
+{"builds":[{"imageName":"harbor.cyverse.org/de/resource-usage-api","tag":"harbor.cyverse.org/de/resource-usage-api:v2026.12.01@sha256:abf852d72cea623e9254765ac7b76e488ad8cf0396911e3ffd0d74482de6bb2a"}]}

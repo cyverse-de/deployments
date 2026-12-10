@@ -7,3 +7,13 @@ __pycache__
 # not shadow the tracked app descriptor at scripts/appei/portal-delete-user.json.
 /portal-delete-user.json
 /ansible/portal-delete-user.json
+
+# --- Claude Code local settings & MCP configs (may contain secrets) ---
+# See the claude-project-template repo ("Claude Project Gitignore").
+.claude/settings.local.json
+.claude/*.local.json
+.claude/*.local.md
+CLAUDE.local.md
+.mcp.json
+.claude/mcp.json
+/claude_desktop_config.json
