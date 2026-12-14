@@ -25,9 +25,13 @@ was built:
             "tag":"harbor.cyverse.org/de/app-exposer:v2026.06.02@sha256:36f1..."}]}
 ```
 
-The `tag` field is `<imageName>:<git-ref>@sha256:<digest>`, so it pins both the
-human-readable ref the image was built from and the immutable content digest.
-Builds rewrite this file; deploys read it.
+The `tag` field is `<registry>/<repository>:<git-ref>@sha256:<digest>`, so it
+pins both the human-readable ref the image was built from and the immutable
+content digest. Builds rewrite this file; deploys read it. A build pushed to
+another `image_registry` keeps `imageName` on `harbor.cyverse.org`, the name in
+the role's `skaffold.yaml`, while the `tag` names the registry the image was
+actually pushed to; release rebuilds read the ref by repository path, so either
+registry works.
 
 ### A "release"
 
@@ -238,9 +242,13 @@ ansible-playbook -i "$QA_INVENTORY" build_release.yml -e force_rebuild=true -e p
 
 The rebuild is **best-effort**: a service that fails does not stop the others.
 At the end it prints a summary of rebuilt / skipped / failed services and exits
-non-zero if any failed. A service whose descriptor has no resolvable ref (e.g.
-`vice-operator`, which reuses the app-exposer image and has a digest-only tag)
-is **skipped** rather than built from garbage.
+non-zero if any failed. A service whose role has no `skaffold.yaml` (e.g.
+`vice-operator`, which reuses the app-exposer image), or whose descriptor has
+no resolvable ref, is **skipped** rather than built from garbage. A service
+built from another service's repo with its own role's skaffold config (e.g.
+`substrate-operator`, from app-exposer) is mapped to that repo in
+`service_source_repos` (`roles/common/defaults/main.yml`), which both
+`build_it.yml` and `build_release.yml` read.
 
 The `-dirty` suffix that skaffold appends when an image was built from an
 uncommitted tree is stripped during ref extraction, so a descriptor recording

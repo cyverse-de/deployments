@@ -1,12 +1,11 @@
 ---
 # substrate-operator lives in the app-exposer repository, as a nested module
-# with its own Dockerfile.
+# with its own Dockerfile; service_source_repos points the build there.
 - name: Build the substrate-operator image
   ansible.builtin.include_role:
     name: build-service
     tasks_from: main
   vars:
     project_name: substrate-operator
-    source_repo: "{{ source_repo_dir }}/app-exposer"
   tags:
     - build

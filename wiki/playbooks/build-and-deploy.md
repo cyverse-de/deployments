@@ -4,7 +4,7 @@ title: Building and Deploying Services
 description: How service container images are built from source with build_it.yml and build_release.yml, and deployed with deploy_it.yml.
 resource: /ansible/BUILD_DEPLOY.md
 tags: [build, deploy, release, skaffold, ansible]
-timestamp: 2026-09-10T00:00:00Z
+timestamp: 2026-12-14T00:00:00Z
 ---
 
 This repo is the source of truth for build and deploy configuration: each
@@ -17,13 +17,19 @@ repo's copies are ignored.
 
 Each service role carries a build descriptor at
 `roles/services/<service>/files/<service>.json` recording the exact image that
-was built: the `tag` field is `<imageName>:<git-ref>@sha256:<digest>`, pinning
-both the ref and the immutable digest. Builds rewrite this file; deploys read
-it. A build pushed to another `image_registry` keeps `imageName` on
+was built: the `tag` field is `<registry>/<repository>:<git-ref>@sha256:<digest>`,
+pinning both the ref and the immutable digest. Builds rewrite this file; deploys
+read it. A build pushed to another `image_registry` keeps `imageName` on
 `harbor.cyverse.org`, the name in the role's `skaffold.yaml`, because skaffold
 matches the descriptor to the artifact by that name; the `tag` names the
-registry the image was actually pushed to. A **release** is the set of git refs recorded across every service's
-descriptor.
+registry the image was actually pushed to. `build_release.yml` reads the ref by
+repository path, so it works with either registry. A **release** is the set of
+git refs recorded across every service's descriptor.
+
+A service built from another service's repo with its own role's skaffold
+config, such as `substrate-operator` from app-exposer, is mapped to that repo in
+`service_source_repos` in `roles/common/defaults/main.yml`; both `build_it.yml`
+and `build_release.yml` read it.
 
 Commands below run from `ansible/` and need an Ansible control environment; see
 [Running the Ansible Playbooks](/playbooks/running-ansible.md) for the uv,
@@ -136,6 +142,6 @@ inventory-level place it is set. `-e source_repo=<path>` overrides one service.
 # Citations
 
 [1] `ansible/BUILD_DEPLOY.md` — source document: full prerequisites, what a build does step by step, all variables, troubleshooting.
-[2] `ansible/roles/build-service/`, `ansible/roles/deploy-service/` — the roles that implement builds and deploys.
+[2] `ansible/roles/build-service/`, `ansible/roles/deploy-service/`, `ansible/tasks/rebuild_service.yml` — the roles and release-rebuild tasks that implement builds and deploys.
 [3] `ansible/deploy_it.yml` — the service list, and the post-run wait and failure report driven by `deploy_wait` / `deploy_continue_on_error`.
 [4] `ansible/clone_sources.yml`, `ansible/roles/clone-sources/` — the clone playbook and role, including the `git fetch --tags --force origin` refresh of existing checkouts.

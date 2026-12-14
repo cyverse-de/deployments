@@ -4,7 +4,7 @@ title: substrate-operator
 description: Operator that runs interactive analyses as Agent Substrate actors, so they can be suspended and resumed; built from the app-exposer repo and deployed only on request.
 resource: /ansible/roles/services/substrate-operator
 tags: [vice, operator, app-exposer, substrate, rbac, gateway]
-timestamp: 2026-12-08T00:00:00Z
+timestamp: 2026-12-14T00:00:00Z
 ---
 
 substrate-operator implements the same operator API as
@@ -28,10 +28,11 @@ Keycloak, and resumes a suspended analysis when its user opens it.
 
 The binary is a nested Go module in the
 [cyverse-de/app-exposer](https://github.com/cyverse-de/app-exposer) repo, with
-its Dockerfile at `substrate-operator/Dockerfile`. `tasks/build.yml` sets
-`source_repo` to the app-exposer checkout while keeping the role's own
-`files/skaffold.yaml`, whose build command passes that Dockerfile path to
-`buildx-build.sh`. The build context is the whole repository, because the
+its Dockerfile at `substrate-operator/Dockerfile`. `service_source_repos` in
+`roles/common/defaults/main.yml` maps the service to the app-exposer checkout,
+so both `build_it.yml` and `build_release.yml` build from there while keeping
+the role's own `files/skaffold.yaml`, whose build command passes that
+Dockerfile path to `buildx-build.sh`. The build context is the whole repository, because the
 module's `go.mod` replaces app-exposer with its parent directory.
 
 ```bash
@@ -57,8 +58,9 @@ It needs Agent Substrate in the cluster, which nothing in this repo installs;
 * the private CA ConfigMap, when `de_ca_bundle_configmap` is set, mounted with
   `SSL_CERT_FILE` so OIDC discovery against Keycloak succeeds;
 * a certificate for `*.<substrate_operator_base_domain>` through the
-  [tls_certificate](/playbooks/certificate-management.md) role with the VICE
-  provider settings, and a Gateway and HTTPRoute sending that wildcard to the
+  [tls_certificate](/playbooks/certificate-management.md) role, using the VICE
+  provider settings unless the `substrate_operator_tls_*` variables say
+  otherwise, and a Gateway and HTTPRoute sending that wildcard to the
   edge proxy;
 * the Secret, Deployment and Service from `templates/substrate_operator.yml.j2`.
 
@@ -83,8 +85,16 @@ default name is `<cluster name>-substrate`, reached in-cluster at
 | `substrate_operator_worker_namespaces`    | `[]`                        | Namespaces the worker pools' pods run in
 | `substrate_operator_default_idle_timeout` | `10m`                       | Idle time before an analysis is suspended
 | `substrate_operator_edge_client_id`       | `keycloak_vice_client_id`   | Keycloak client for analysis logins
-| `substrate_operator_edge_state_secret`    | `replace_me`                | HMAC key for the OAuth state
+| `substrate_operator_edge_state_secret`    | `replace_me`                | HMAC key for the OAuth state, at least 32 bytes
 | `substrate_operator_edge_cookie_secret`   | `replace_me`                | HMAC key for session cookies, at least 32 bytes
+| `substrate_operator_tls_provider`         | `vice_tls_provider`         | Provider of the analysis wildcard certificate
+| `substrate_operator_tls_cert_pem`         | `vice_tls_cert_pem`         | Certificate PEM, for an external provider
+| `substrate_operator_tls_cert_key_pem`     | `vice_tls_cert_key_pem`     | Key PEM, for an external provider
+
+The deploy refuses to run while either HMAC key is still `replace_me` or
+shorter than 32 bytes; set both in the inventory, for example to the output of
+`openssl rand -base64 32`. The operator completes usernames with
+`@<uid_domain>`, passed as `--user-suffix`, the same suffix app-exposer uses.
 
 Edge logins reuse the VICE Keycloak client, whose redirect URIs already allow
 any HTTPS host, with the callback at
@@ -98,6 +108,7 @@ keys reach the pod as environment variables from the Secret, never as flags.
 
 * `ansible/roles/services/substrate-operator/`
 * `ansible/roles/build-service/files/buildx-build.sh`
+* `ansible/roles/common/defaults/main.yml`
 * `ansible/roles/services/vice-operator/tasks/register.yml`
 * `ansible/build_it.yml`
 * `ansible/deploy_it.yml`

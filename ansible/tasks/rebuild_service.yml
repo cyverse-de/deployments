@@ -28,20 +28,23 @@
             release_image: "{{ release_descriptor.builds[0].imageName }}"
             release_tag: "{{ release_descriptor.builds[0].tag }}"
 
-        # A descriptor tag is <imageName>:<ref>@sha256:<digest>; anchor on the
-        # image name so a tag that isn't prefixed by the descriptor's own
-        # imageName yields an empty ref and is skipped rather than built from
-        # garbage. The trailing -dirty (skaffold's gitCommit tagPolicy marks
-        # images built from an uncommitted tree) is never part of a real tag,
-        # so strip it to recover the clean tag the build came from.
+        # A descriptor tag is <registry>/<repository>:<ref>@sha256:<digest>.
+        # The registry is wherever the build pushed, which needn't be the one
+        # in imageName (builds restore harbor.cyverse.org there), so anchor on
+        # the repository path alone; a tag for another repository yields an
+        # empty ref and is skipped rather than built from garbage. The
+        # trailing -dirty (skaffold's gitCommit tagPolicy marks images built
+        # from an uncommitted tree) is never part of a real tag, so strip it
+        # to recover the clean tag the build came from.
         - name: extract the release ref from the {{ svc }} tag
           delegate_to: localhost
+          vars:
+            release_repository: "{{ release_image.split('/', 1) | last }}"
+            release_tag_pattern: "^[^/]+/{{ release_repository | regex_escape }}:([^@]+)(@sha256:.*)?$"
           ansible.builtin.set_fact:
             release_ref: >-
-              {{ (release_tag | regex_replace('^' ~ (release_image | regex_escape) ~ ':', '')
-                              | regex_replace('@sha256:.*$', '')
-                              | regex_replace('-dirty$', ''))
-                 if release_tag.startswith(release_image ~ ':') else '' }}
+              {{ (release_tag | regex_replace(release_tag_pattern, '\1') | regex_replace('-dirty$', ''))
+                 if release_tag is regex(release_tag_pattern) else '' }}
 
         - name: note {{ svc }} skipped (no ref in descriptor)
           delegate_to: localhost

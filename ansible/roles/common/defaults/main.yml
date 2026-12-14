@@ -1173,3 +1173,7 @@ source_repos:
 # Per-repo clone URL overrides for repos not under cyverse_repo_base, and for repos whose
 # local directory name differs from the repository's.
 source_repo_urls: {}
+# Services built from another service's repo with their own role's skaffold
+# config, mapped to that repo. Builds and release rebuilds both read this.
+service_source_repos:
+  substrate-operator: app-exposer

@@ -42,6 +42,7 @@ spec:
           args:
             - "--namespace={{ substrate_operator_ns }}"
             - "--cluster-name={{ substrate_operator_cluster_name }}"
+            - "--user-suffix=@{{ uid_domain }}"
             - "--worker-selector={{ substrate_operator_worker_selector }}"
             - "--frontend-base-url=https://{{ substrate_operator_base_domain }}"
             - "--default-idle-timeout={{ substrate_operator_default_idle_timeout }}"

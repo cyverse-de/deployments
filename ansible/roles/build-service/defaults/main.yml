@@ -4,9 +4,10 @@
 # Defaults to project_name; override when a binary is built from another
 # service's repo (e.g. vice-operator builds from the app-exposer repo).
 source_service: "{{ project_name }}"
-# Path to a service's source repo. Defaults to <source_repo_dir>/<source_service>;
-# override to point at an exact path when the checkout name differs.
-source_repo: "{{ source_repo_dir }}/{{ source_service }}"
+# Path to a service's source repo. Defaults to <source_repo_dir>/<source_service>,
+# or to the repo service_source_repos maps the service to; override to point at
+# an exact path when the checkout name differs.
+source_repo: "{{ source_repo_dir }}/{{ service_source_repos[project_name] | default(source_service) }}"
 git_ref: main
 image_registry: harbor.cyverse.org
 force_rebuild: false

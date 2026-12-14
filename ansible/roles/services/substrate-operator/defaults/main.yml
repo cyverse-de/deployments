@@ -24,7 +24,9 @@ substrate_operator_worker_namespaces: []
 substrate_operator_default_idle_timeout: 10m
 
 # Edge logins use the VICE Keycloak client, whose redirect URIs already allow
-# any HTTPS host. The state and cookie keys must be the same on every replica.
+# any HTTPS host. The state and cookie keys must be the same on every replica,
+# at least 32 bytes long, and set in the inventory; the deploy refuses the
+# placeholders.
 substrate_operator_edge_client_id: "{{ keycloak_vice_client_id }}"
 substrate_operator_edge_client_secret: "{{ keycloak_vice_client_secret }}"
 substrate_operator_edge_state_secret: replace_me
@@ -35,6 +37,11 @@ substrate_operator_ca_bundle_configmap: "{{ de_ca_bundle_configmap }}"
 substrate_operator_ca_bundle_file: "{{ de_ca_bundle_file }}"
 
 substrate_operator_tls_cert_name: substrate-operator-tls
+# The wildcard certificate for analysis subdomains comes from the same place as
+# VICE's; an external provider needs the PEMs.
+substrate_operator_tls_provider: "{{ vice_tls_provider }}"
+substrate_operator_tls_cert_pem: "{{ vice_tls_cert_pem }}"
+substrate_operator_tls_cert_key_pem: "{{ vice_tls_cert_key_pem }}"
 
 # How app-exposer finds this operator; registered through its admin API.
 substrate_operator_registration:

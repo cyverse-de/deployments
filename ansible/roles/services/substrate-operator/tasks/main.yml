@@ -4,6 +4,22 @@
   environment:
     KUBECONFIG: "{{ kubeconfig }}"
   block:
+    # The keys sign edge logins and session cookies; a placeholder or short
+    # key would let anyone forge access to other users' analyses.
+    - name: Check the edge state and cookie keys
+      ansible.builtin.assert:
+        that:
+          - substrate_operator_edge_state_secret != 'replace_me'
+          - substrate_operator_edge_state_secret | length >= 32
+          - substrate_operator_edge_cookie_secret != 'replace_me'
+          - substrate_operator_edge_cookie_secret | length >= 32
+        fail_msg: >-
+          substrate_operator_edge_state_secret and
+          substrate_operator_edge_cookie_secret must be set in the inventory to
+          random values of at least 32 bytes, for example the output of
+          `openssl rand -base64 32`.
+        quiet: true
+
     - name: Read the build JSON file
       ansible.builtin.set_fact:
         build_json: "{{ lookup('file', 'substrate-operator.json') | from_json }}"
@@ -121,7 +137,7 @@
         name: tls_certificate
       vars:
         tls_certificate_name: "{{ substrate_operator_tls_cert_name }}"
-        tls_certificate_provider: "{{ vice_tls_provider }}"
+        tls_certificate_provider: "{{ substrate_operator_tls_provider }}"
         tls_certificate_namespace: "{{ substrate_operator_ns }}"
         tls_certificate_hostnames:
           - "*.{{ substrate_operator_base_domain }}"
@@ -132,8 +148,8 @@
         tls_certificate_ca_duration: "{{ vice_tls_ca_duration }}"
         tls_certificate_ca_renew_before: "{{ vice_tls_ca_renew_before }}"
         tls_certificate_selfsigned_common_name: "*.{{ substrate_operator_ns }}.svc.cluster.local"
-        tls_certificate_pem: ""
-        tls_certificate_key_pem: ""
+        tls_certificate_pem: "{{ substrate_operator_tls_cert_pem }}"
+        tls_certificate_key_pem: "{{ substrate_operator_tls_cert_key_pem }}"
 
     - name: Deploy the substrate-operator
       kubernetes.core.k8s:

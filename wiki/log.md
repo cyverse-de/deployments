@@ -1,5 +1,15 @@
 # Wiki Update Log
 
+## 2026-12-14
+
+* **Update**: [Build and Deploy](/playbooks/build-and-deploy.md) — `build_release.yml` reads a
+  descriptor's ref by repository path, so descriptors from a build pushed to a registry other than
+  Harbor still rebuild. Services built from another service's repo are mapped in
+  `service_source_repos`, which release rebuilds now honor too.
+* **Update**: [substrate-operator](/services/substrate-operator.md) — the deploy refuses
+  placeholder or short edge HMAC keys, passes `--user-suffix=@<uid_domain>`, and takes its
+  certificate provider and PEMs from `substrate_operator_tls_*`, defaulting to the VICE settings.
+
 ## 2026-12-08
 
 * **Update**: [Build and Deploy](/playbooks/build-and-deploy.md) — a build pushed to a registry
