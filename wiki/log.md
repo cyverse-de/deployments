@@ -1,5 +1,16 @@
 # Wiki Update Log
 
+## 2026-12-15
+
+* **Update**: [vice-operator](/services/vice-operator.md) — new "Analysis egress" section. The
+  operator now always blocks the private, shared and link-local ranges instead of a `/8` guessed
+  from the kubernetes Service IP, which only protected the cluster when its pods and nodes fell in
+  that `/8`. Site hosts on public addresses go in the new `vice_operator_blocked_cidrs`, and
+  in-cluster targets in the new `vice_operator_egress_pod_exceptions`.
+* **Update**: [VICE Troubleshooting](/playbooks/vice-troubleshooting.md) — an in-cluster Keycloak
+  is reached with a pod exception for the ingress controller rather than the whole pod CIDR, and
+  existing analyses pick up a changed policy through `POST /regenerate-network-policies`.
+
 ## 2026-11-13
 
 * **Update**: [Certificate Management](/playbooks/certificate-management.md) — removed the

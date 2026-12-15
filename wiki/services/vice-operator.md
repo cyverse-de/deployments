@@ -4,7 +4,7 @@ title: vice-operator
 description: Operator that runs VICE analyses in a dedicated namespace, built from the app-exposer repo and deployed with its own RBAC instead of skaffold.
 resource: /ansible/roles/services/vice-operator
 tags: [vice, operator, app-exposer, rbac, gateway, gpu]
-timestamp: 2026-08-03T00:00:00Z
+timestamp: 2026-12-15T00:00:00Z
 ---
 
 The vice-operator manages VICE analyses inside the `vice_ns` namespace: its
@@ -73,6 +73,27 @@ key, mount path and `--ca-bundle-key` flag all derive from `de_ca_bundle_key`
 and `de_ca_bundle_mount_path`, so overriding either stays consistent across the
 ConfigMap the role writes and the manifest that reads it.
 
+## Analysis egress
+
+Each analysis gets a NetworkPolicy allowing DNS, its exceptions, and — unless
+`vice_operator_disable_internet_access` is set — any address outside the
+private, shared and link-local ranges (`10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`). That keeps analyses away
+from the cluster's pods and nodes, in-house hosts and the cloud metadata
+service; the DE's internal services trust in-cluster callers, so an analysis
+that could reach them could act as any user. The operator blocks these ranges
+itself, so they need no configuration.
+
+Site hosts on public addresses go in `vice_operator_blocked_cidrs`, rendered as
+`--blocked-cidr`: analysis traffic leaves through a node, so hosts such as the
+DE's message broker or the iCAT database would otherwise see it as trusted
+cluster traffic. Exceptions are separate allow rules and win over both lists:
+`vice_operator_egress_host_exceptions` (resolved at startup),
+`vice_operator_egress_cidr_exceptions`, and `vice_operator_egress_pod_exceptions`
+(labels matched in any namespace). Because NetworkPolicy matches after a
+ClusterIP is translated to a pod address, an in-cluster target such as an
+ingress controller needs a pod exception, not its ClusterIP.
+
 ## Registration with app-exposer
 
 Deploying the operator does not make it usable. app-exposer schedules VICE
@@ -117,4 +138,4 @@ See [Building and Deploying Services](/playbooks/build-and-deploy.md) and
 3. `ansible/roles/services/vice-operator/tasks/main.yml` — namespace, service account, Role/ClusterRole, `porklock-config` Secret, and direct k8s deploy.
 4. `ansible/roles/services/vice-operator/templates/vice_operator.yml.j2` — secret, optional repos ConfigMap, and the flag-driven Deployment.
 5. `ansible/roles/services/vice-operator/files/repos.json` — image mirror list for `manual-mirror` cache mode.
-6. `ansible/roles/common/defaults/main.yml` — `vice_operator_ca_bundle_configmap` and the shared `de_ca_bundle_*` settings it defaults from.
+6. `ansible/roles/common/defaults/main.yml` — `vice_operator_ca_bundle_configmap` and the shared `de_ca_bundle_*` settings it defaults from, and the egress exception and blocked-CIDR lists.
