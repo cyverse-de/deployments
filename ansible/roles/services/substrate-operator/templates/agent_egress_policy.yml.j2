@@ -1,0 +1,31 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: de-agent-egress
+  namespace: {{ substrate_operator_egress_namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: atenet-egress
+  policyTypes:
+    - Egress
+  egress:
+    - ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: {{ (substrate_operator_egress_private_cidrs + substrate_operator_egress_blocked_cidrs) | unique | to_json }}
+{# An empty "to" would allow every destination, so the rule is left out when there are no peers. #}
+{% set peers = substrate_operator_egress_system_peers + substrate_operator_egress_extra_peers %}
+{% if peers %}
+    - to:
+{% for peer in peers %}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ peer.namespace }}
+          podSelector:
+            matchLabels: {{ peer.labels | to_json }}
+{% endfor %}
+{% endif %}

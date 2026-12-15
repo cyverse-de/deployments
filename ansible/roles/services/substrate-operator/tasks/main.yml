@@ -132,6 +132,25 @@
               namespace: "{{ substrate_operator_ns }}"
       loop: "{{ ['ate-system'] + substrate_operator_worker_namespaces }}"
 
+    - name: Check the agent egress peers
+      ansible.builtin.assert:
+        that:
+          - item.namespace | default('', true) | length > 0
+          - item.labels | default({}, true) | length > 0
+        fail_msg: >-
+          Each entry in substrate_operator_egress_system_peers and
+          substrate_operator_egress_extra_peers needs a namespace and at least
+          one label; empty labels would open every pod in the namespace.
+        quiet: true
+      loop: "{{ substrate_operator_egress_system_peers + substrate_operator_egress_extra_peers }}"
+
+    # Without this the egress gateway, and so every agent, can reach the
+    # DE's internal services, which trust in-cluster callers.
+    - name: Limit where agents can connect
+      kubernetes.core.k8s:
+        state: present
+        template: agent_egress_policy.yml.j2
+
     - name: Create the TLS certificate for analysis subdomains
       ansible.builtin.include_role:
         name: tls_certificate

@@ -171,6 +171,12 @@ spec:
 {% for egress_cidr_exception in vice_operator_egress_cidr_exceptions %}
             - "--egress-cidr-exception={{ egress_cidr_exception }}"
 {% endfor %}
+{% for egress_pod_exception in vice_operator_egress_pod_exceptions %}
+            - "--egress-pod-exception={{ egress_pod_exception }}"
+{% endfor %}
+{% for blocked_cidr in vice_operator_blocked_cidrs %}
+            - "--blocked-cidr={{ blocked_cidr }}"
+{% endfor %}
           ports:
             - containerPort: {{ vice_operator_port }}
               name: http

@@ -1087,6 +1087,14 @@ vice_operator_egress_host_exceptions:
 # ClusterIP needs the backing pods' CIDR here, not the ClusterIP — which only
 # comes up where a DE hostname resolves inside the cluster.
 vice_operator_egress_cidr_exceptions: []
+# Pods analyses may reach, as key=value labels matched in any namespace. Use
+# this rather than a CIDR exception where a DE hostname resolves to an
+# in-cluster ingress controller.
+vice_operator_egress_pod_exceptions: []
+# Site hosts on public addresses that analyses must not reach, such as the DE's
+# message broker and database servers. The private and link-local ranges are
+# always blocked, so in-cluster and in-house private addresses need no entry.
+vice_operator_blocked_cidrs: []
 # Mount a private CA into the vice-operator so it can complete OIDC discovery
 # against a Keycloak whose certificate is not signed by a public CA. Also names
 # the ConfigMap the operator mounts into each analysis's vice-proxy sidecar for

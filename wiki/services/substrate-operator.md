@@ -4,7 +4,7 @@ title: substrate-operator
 description: Operator that runs interactive analyses as Agent Substrate actors, so they can be suspended and resumed; built from the app-exposer repo and deployed only on request.
 resource: /ansible/roles/services/substrate-operator
 tags: [vice, operator, app-exposer, substrate, rbac, gateway]
-timestamp: 2026-12-14T00:00:00Z
+timestamp: 2026-12-15T00:00:00Z
 ---
 
 substrate-operator implements the same operator API as
@@ -62,6 +62,8 @@ It needs Agent Substrate in the cluster, which nothing in this repo installs;
   provider settings unless the `substrate_operator_tls_*` variables say
   otherwise, and a Gateway and HTTPRoute sending that wildcard to the
   edge proxy;
+* the `de-agent-egress` NetworkPolicy on Substrate's egress gateway (see
+  below);
 * the Secret, Deployment and Service from `templates/substrate_operator.yml.j2`.
 
 The pod authenticates to Substrate with a projected ServiceAccount token and
@@ -70,6 +72,22 @@ bundle. atenet-router, which carries traffic to the actors, accepts only the
 ServiceAccounts on its allowlist, so `substrate_operator_ns` has to be the
 namespace named there.
 
+Agents reach the network only through Substrate's egress gateway, the
+`atenet-egress` pods in `substrate_operator_egress_namespace`. Without a limit
+on the gateway, an agent allowed HTTP egress could call the DE's internal
+services, which trust in-cluster callers. `de-agent-egress` (from
+`templates/agent_egress_policy.yml.j2`) allows the gateway DNS, any address
+outside `substrate_operator_egress_private_cidrs` and
+`substrate_operator_egress_blocked_cidrs` (by default
+`vice_operator_blocked_cidrs`, so agents and VICE block the same site hosts),
+and the pods in `substrate_operator_egress_system_peers` — Substrate's API
+server, IdP and credential provider, and the trace collector, which the
+gateway itself calls. In-cluster targets agents may use, such as an ingress
+controller where DE hostnames resolve inside the cluster, go in
+`substrate_operator_egress_extra_peers`. Each peer needs a namespace and at
+least one label; the deploy refuses an empty label set, which would open every
+pod in the namespace. Blocked requests get a 503 from the gateway.
+
 Finally the role registers the operator with app-exposer as
 `substrate_operator_registration`, reusing vice-operator's `register.yml`. The
 default name is `<cluster name>-substrate`, reached in-cluster at
@@ -77,19 +95,21 @@ default name is `<cluster name>-substrate`, reached in-cluster at
 
 ## Configuration
 
-| Variable                                  | Default                     | Meaning
-| ----------------------------------------- | --------------------------- | -------
-| `substrate_operator_ns`                   | `substrate-operator`        | Namespace; must match atenet-router's allowlist
-| `substrate_operator_base_domain`          | `agents.<vice_base_domain>` | Analyses are served at `<subdomain>.<this>`
-| `substrate_operator_worker_selector`      | `workload=vice`             | Labels selecting the Substrate worker pools
-| `substrate_operator_worker_namespaces`    | `[]`                        | Namespaces the worker pools' pods run in
-| `substrate_operator_default_idle_timeout` | `10m`                       | Idle time before an analysis is suspended
-| `substrate_operator_edge_client_id`       | `keycloak_vice_client_id`   | Keycloak client for analysis logins
-| `substrate_operator_edge_state_secret`    | `replace_me`                | HMAC key for the OAuth state, at least 32 bytes
-| `substrate_operator_edge_cookie_secret`   | `replace_me`                | HMAC key for session cookies, at least 32 bytes
-| `substrate_operator_tls_provider`         | `vice_tls_provider`         | Provider of the analysis wildcard certificate
-| `substrate_operator_tls_cert_pem`         | `vice_tls_cert_pem`         | Certificate PEM, for an external provider
-| `substrate_operator_tls_cert_key_pem`     | `vice_tls_cert_key_pem`     | Key PEM, for an external provider
+| Variable                                  | Default                       | Meaning
+| ----------------------------------------- | ----------------------------- | -------
+| `substrate_operator_ns`                   | `substrate-operator`          | Namespace; must match atenet-router's allowlist
+| `substrate_operator_base_domain`          | `agents.<vice_base_domain>`   | Analyses are served at `<subdomain>.<this>`
+| `substrate_operator_worker_selector`      | `workload=vice`               | Labels selecting the Substrate worker pools
+| `substrate_operator_worker_namespaces`    | `[]`                          | Namespaces the worker pools' pods run in
+| `substrate_operator_default_idle_timeout` | `10m`                         | Idle time before an analysis is suspended
+| `substrate_operator_edge_client_id`       | `keycloak_vice_client_id`     | Keycloak client for analysis logins
+| `substrate_operator_edge_state_secret`    | `replace_me`                  | HMAC key for the OAuth state, at least 32 bytes
+| `substrate_operator_edge_cookie_secret`   | `replace_me`                  | HMAC key for session cookies, at least 32 bytes
+| `substrate_operator_tls_provider`         | `vice_tls_provider`           | Provider of the analysis wildcard certificate
+| `substrate_operator_tls_cert_pem`         | `vice_tls_cert_pem`           | Certificate PEM, for an external provider
+| `substrate_operator_tls_cert_key_pem`     | `vice_tls_cert_key_pem`       | Key PEM, for an external provider
+| `substrate_operator_egress_blocked_cidrs` | `vice_operator_blocked_cidrs` | Site hosts agents must not reach
+| `substrate_operator_egress_extra_peers`   | `[]`                          | In-cluster pods agents may reach
 
 The deploy refuses to run while either HMAC key is still `replace_me` or
 shorter than 32 bytes; set both in the inventory, for example to the output of

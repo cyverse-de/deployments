@@ -48,3 +48,31 @@ substrate_operator_registration:
   name: "{{ substrate_operator_cluster_name }}-substrate"
   url: "http://substrate-operator.{{ substrate_operator_ns }}"
   base_url: "https://{{ substrate_operator_base_domain }}"
+
+# Agents reach the network only through Substrate's egress gateway, so a
+# NetworkPolicy on the gateway keeps them away from the cluster and in-house
+# hosts. It allows DNS, the internet minus the private and link-local ranges and
+# the site hosts VICE blocks, and the pods listed below.
+substrate_operator_egress_namespace: ate-system
+substrate_operator_egress_private_cidrs:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 100.64.0.0/10
+  - 169.254.0.0/16
+substrate_operator_egress_blocked_cidrs: "{{ vice_operator_blocked_cidrs }}"
+# Substrate services the gateway itself talks to: the API for policies, the
+# credential provider for injected credentials, the IdP for actor tokens, and
+# the trace collector.
+substrate_operator_egress_system_peers:
+  - namespace: ate-system
+    labels: {app: ate-api-server}
+  - namespace: ate-system
+    labels: {app: ate-idp-server}
+  - namespace: ate-system
+    labels: {app: k8s-credential-provider}
+  - namespace: otel-system
+    labels: {app: opentelemetry-collector}
+# In-cluster pods agents may reach, such as the ingress controller where DE
+# hostnames resolve inside the cluster. Same shape as the list above.
+substrate_operator_egress_extra_peers: []

@@ -1974,6 +1974,22 @@
 # vice_operator_egress_cidr_exceptions:
 #   - 10.42.0.0/16
 
+# Pods analyses may reach, as key=value labels matched in any namespace. Prefer
+# this to a CIDR exception when a DE hostname resolves to an in-cluster ingress
+# controller: it opens that controller only, not every pod.
+# Default: [] (no --egress-pod-exception flags are rendered)
+# vice_operator_egress_pod_exceptions:
+#   - app.kubernetes.io/name=traefik
+
+# Site hosts on public addresses that analyses must not reach, such as the DE's
+# message broker and the databases. Analysis traffic leaves through a node, so
+# these hosts would otherwise treat it as trusted cluster traffic. The private
+# and link-local ranges are always blocked and need no entry. The
+# substrate-operator applies the same list to agents.
+# Default: [] (no --blocked-cidr flags are rendered)
+# vice_operator_blocked_cidrs:
+#   - 192.0.2.10/32
+
 # Private CA the vice-operator mounts for OIDC discovery against Keycloak, and
 # that it mounts into each analysis's vice-proxy sidecar for the back-channel
 # token exchange. Must live in vice_ns, and this role owns that copy.
