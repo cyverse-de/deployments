@@ -4,7 +4,7 @@ title: VICE Troubleshooting
 description: Diagnosing stuck or broken VICE interactive apps — loading-page stalls, scheduling and image pull failures, readiness problems, and orphaned resources.
 resource: /docs/vice-troubleshooting.md
 tags: [vice, interactive-apps, troubleshooting, app-exposer, vice-operator, kubernetes]
-timestamp: 2026-07-31T19:00:00Z
+timestamp: 2026-12-15T00:00:00Z
 ---
 
 This runbook covers diagnosing and resolving problems with VICE (Visual Interactive Computing
@@ -300,9 +300,13 @@ Look for:
   reach Keycloak at all. Analysis pods run under a default-deny egress policy with per-analysis
   exceptions, so check `kubectl -n $VICE_NS get netpol vice-egress-<analysis-id> -o yaml`. A
   NetworkPolicy is evaluated *after* DNAT, so an `ipBlock` naming a Service's ClusterIP never
-  matches — the destination by then is a backing pod's address. Where a DE hostname resolves to
-  an in-cluster address, list the pod CIDR in `vice_operator_egress_cidr_exceptions`. The
-  policy is written when the analysis launches, so an existing analysis keeps the old one.
+  matches — the destination by then is a backing pod's address, and the private ranges pods
+  live in are always blocked. Where a DE hostname resolves to an in-cluster ingress controller,
+  allow that controller's pods with `vice_operator_egress_pod_exceptions` (for example
+  `app.kubernetes.io/name=traefik`) rather than the whole pod CIDR, which would also open the
+  DE's internal services. The policy is written when the analysis launches, so an existing
+  analysis keeps the old one until it relaunches or the operator's
+  `POST /regenerate-network-policies` rewrites it.
 - `failed to get the token from Keycloak: … x509: certificate signed by unknown authority` —
   vice-proxy reaches Keycloak but does not trust its certificate. This is a server-side call,
   so the browser's trust in the certificate is irrelevant. Set
