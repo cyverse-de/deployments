@@ -44,6 +44,9 @@
         chart_version: 0.17.1
         namespace: kube-system
         values:
+          image:
+            repository: "{{ nvidia_device_plugin_image_repository }}"
+            tag: "{{ nvidia_device_plugin_image_tag }}"
           nfd:
             enabled: false
           gfd:

@@ -4,7 +4,7 @@ title: GPU Workers
 description: How GPU worker nodes get NVIDIA drivers, a container-toolkit runtime, and device-plugin labeling so VICE analyses can schedule onto them.
 resource: /ansible/roles/nvidia_drivers
 tags: [gpu, nvidia, cuda, node-feature-discovery, device-plugin, vice, kubernetes.yml]
-timestamp: 2026-07-20T00:00:00Z
+timestamp: 2026-12-02T00:00:00Z
 ---
 
 GPU-equipped worker nodes live in the `k8s_gpu_workers` inventory group (a child of
@@ -42,6 +42,20 @@ than by hand. Both charts tolerate the `nvidia.com/gpu`, `gpu=true`, and `analys
 NoSchedule taints so their daemonsets can reach tainted analysis and GPU nodes. Node labels and
 taints themselves are set in the k0sctl spec (see `ansible/example/k0sctl.yaml`).
 
+The device plugin does not run NVIDIA's stock image. The role overrides the chart's `image`
+with `nvidia_device_plugin_image_repository` / `nvidia_device_plugin_image_tag` (defaults
+`harbor.cyverse.org/de/k8s-device-plugin`, `v0.17.1-bounded-alloc.2`), a build of the
+`bounded-preferred-allocation` branch of the `cyverse-de/k8s-device-plugin` fork. Upstream
+v0.17.1 scores every partition of the free GPUs when choosing devices for a multi-GPU request;
+on a 24-GPU node that search never finishes, and because the kubelet waits on it with no timeout,
+the whole node stops admitting and terminating pods. The patched build falls back to a simple,
+non-topology-aware choice when the search would be too large. The chart uses the same image for
+GPU Feature Discovery and the MPS daemon.
+
+In prod, the A16 nodes got the patched plugin before this role change through a temporary
+DaemonSet outside Helm. `notes/nvidia-device-plugin-test-daemonset.md` describes that setup and
+how to hand the nodes back to Helm with `scripts/restore-nvidia-device-plugin-daemonset.sh`.
+
 The device plugin's `nvidia.com/gpu` resources and GFD labels are what let VICE and batch
 analyses request GPUs; the vice-operator deployment consumes `vice_operator_gpu_*` variables
 (vendor, models, model-affinity key) to steer GPU analyses. See
@@ -61,3 +75,7 @@ any current playbook.
 [6] `ansible/roles/kubernetes_node_feature_discovery/tasks/main.yml` — NFD and device-plugin charts, tolerations, GFD.
 [7] `ansible/roles/kubernetes_gpu_workers/tasks/main.yml` — legacy k3s-era role, unreferenced by playbooks.
 [8] `ansible/roles/services/vice-operator/templates/vice_operator.yml.j2` — GPU model/vendor flags consumed by vice-operator.
+[9] `ansible/roles/kubernetes_node_feature_discovery/defaults/main.yml` — patched device-plugin image defaults.
+[10] https://github.com/cyverse-de/k8s-device-plugin/tree/bounded-preferred-allocation — patched device plugin source.
+[11] `notes/nvidia-device-plugin-test-daemonset.md` — temporary prod DaemonSet and how to retire it.
+[12] `scripts/restore-nvidia-device-plugin-daemonset.sh` — removes the temporary DaemonSet and restores the Helm one.
