@@ -845,8 +845,8 @@ pg_db: postgres
 # automation, so the version selected must be a tag that is available in our Harbor container registry,
 # harbor.cyverse.org/de/keycloak.
 #
-# Currently supported values are: 26.5, 26.6
-keycloak_version: 26.6
+# Currently supported values are: 26.5, 26.6, 26.8.3
+keycloak_version: 26.8.3
 
 # Keycloak Configuration
 keycloak_connection_url: "{{ ldap_uri }}"
